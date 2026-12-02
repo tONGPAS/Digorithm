@@ -1,0 +1,704 @@
+<title>Digorithm Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+/* VOICE everyday: a learning game, playful but tidy
+   IDEA a mine cross-section seen from above, run by a Manager with a code clipboard
+   PICTURE the live mine grid: Manager, Miner, ore, walls and the camp tent
+   COLOUR deep earth ground, parchment ink, lamp yellow lead, ore colours as accents
+   TYPE Pixelify Sans display + Figtree text + JetBrains Mono code
+   LAYOUT laptop: mine left, code window right; phone: mine, controls, code stacked */
+:root{color-scheme:dark;--bg:#15100c;--panel:#1f1813;--panel2:#2a2119;--line:#3d3127;--ink:#f4ead8;--mut:#bfae96;--lamp:#ffc23d;--lamp2:#ffdb85;--ok:#74d394;--bad:#ff8574;--coal:#4a4a4a;--iron:#d0814f;--gold:#f2c230;--dia:#63e2ea;--ruby:#e8475f;--blue:#7fb2ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1440px;margin:0 auto}
+header.top{border-bottom:1px solid var(--line);background:#120d0a}
+header.top .wrap{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:12px}
+.brand{font:700 26px/1 'Pixelify Sans',monospace;color:var(--lamp);letter-spacing:.01em;display:flex;align-items:center;gap:10px}
+.brand svg{width:30px;height:30px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:3px 10px;border-radius:99px;background:var(--panel2);color:var(--mut);border:1px solid var(--line);white-space:nowrap}
+.chip.admin{color:#ffd6a0;border-color:#6b4a22;background:#33230f}
+.chip.player{color:#b9e8c8;border-color:#2f5a3d;background:#16291d}
+.sp{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:600;font-size:15px;white-space:nowrap}
+.btn:hover{border-color:#6a5640;background:#33281f}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--lamp);outline-offset:2px}
+.btn.pri{background:var(--lamp);color:#241806;border-color:var(--lamp)}
+.btn.pri:hover{background:var(--lamp2)}
+.btn.ghost{background:transparent}
+.btn.danger{color:var(--bad);border-color:#6b3229}
+.btn.sm{min-height:34px;padding:4px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+h1,h2,h3{margin:0;line-height:1.1;letter-spacing:-.01em}
+h1{font:700 clamp(32px,4vw,48px)/1.05 'Pixelify Sans',monospace;color:var(--lamp)}
+h2{font-size:22px;font-weight:800}
+h3{font-size:17px;font-weight:700}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 6px;color:var(--mut)}
+input,select{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid #57473a;background:#120e0b;font-size:16px}
+.msg{border-radius:10px;padding:10px 12px;font-size:15px;margin-top:12px}
+.msg.err{background:#3a1813;color:#ffc4b9;border:1px solid #7a3328}
+.msg.ok{background:#14301e;color:#c4f2d2;border:1px solid #2f6b44}
+.msg.info{background:#2c2410;color:#ffe2a3;border:1px solid #6b5420}
+/* login */
+.loginpg{display:grid;gap:28px;padding-block:28px 48px}
+@media(min-width:920px){.loginpg{grid-template-columns:1.15fr 1fr;align-items:stretch;min-height:min(86vh,760px)}}
+.scene{border-radius:20px;overflow:hidden;position:relative;min-height:260px;border:1px solid var(--line)}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+.scene .cap{position:absolute;left:24px;bottom:22px;right:24px;max-width:460px}
+.scene .cap p{margin:8px 0 0;color:#f4ead8;font-size:17px;text-shadow:0 1px 8px #000}
+.lcard{align-self:center;max-width:460px;width:100%;justify-self:center}
+.divider{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:14px;margin:18px 0}
+.divider:before,.divider:after{content:"";flex:1;height:1px;background:var(--line)}
+.demo{margin-top:18px;font-size:14px;color:var(--mut);border-top:1px dashed var(--line);padding-top:14px}
+.demo code{font-family:'JetBrains Mono',monospace;color:var(--lamp2);font-size:13px}
+/* modal */
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal .card{width:min(520px,100%);max-height:90vh;overflow:auto;box-shadow:0 20px 60px #000}
+.modal.wide .card{width:min(760px,100%)}
+.mhead{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.mfoot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--panel2);border:1px solid #6a5640;padding:10px 16px;border-radius:12px;z-index:60;font-weight:600;box-shadow:0 10px 30px #000}
+/* menu */
+.menu{padding-block:28px 48px;display:grid;gap:22px}
+.areas{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.area{position:relative;text-align:left;border-radius:16px;border:1px solid var(--line);background:var(--panel);padding:16px;min-height:170px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.area:hover:not(:disabled){border-color:var(--lamp)}
+.area .num{font:700 15px 'Pixelify Sans',monospace;color:var(--mut)}
+.area .nm{font:700 24px/1.05 'Pixelify Sans',monospace}
+.area .ore{position:absolute;right:-14px;bottom:-14px;width:90px;height:90px;opacity:.9}
+.area.lock{opacity:.5}
+.area .st{margin-top:auto;font-size:14px;font-weight:700}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr))}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font:700 30px/1.1 'Pixelify Sans',monospace;color:var(--lamp)}
+.stat span{font-size:14px;color:var(--mut)}
+/* game */
+.game{display:grid;gap:18px;padding-block:18px 40px}
+@media(min-width:1040px){.game{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start}}
+.ghead h2{font-size:22px!important}.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.ghead{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.obj{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar{flex:1 1 160px;height:12px;border-radius:99px;background:#120e0b;border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--lamp);transition:width .3s}
+.mine{position:relative;width:100%;aspect-ratio:12/8;border-radius:12px;overflow:hidden;border:2px solid #000;background:#0c0907}
+.tiles{position:absolute;inset:0;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr))}
+.t{position:relative}
+.t svg{position:absolute;inset:0;width:100%;height:100%}
+.t.f{background:radial-gradient(circle at 30% 30%,#3a2e24,#2c231b 70%)}
+.t.w{background:#0d0a08}
+.t.flash{animation:fl .35s}
+@keyframes fl{0%{filter:brightness(2.4)}100%{filter:none}}
+.ent{position:absolute;width:calc(100%/12);height:calc(100%/8);transition:left .14s linear,top .14s linear;pointer-events:none}
+.ent svg{width:100%;height:100%;display:block}
+.ent .tag{display:none;position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);font-size:11px;font-weight:700;background:#000c;padding:1px 6px;border-radius:6px;white-space:nowrap}
+.ctrls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,40px);gap:4px}
+.pad button{border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-weight:800}
+.pad .u{grid-column:2}.pad .l{grid-column:1;grid-row:2}.pad .d{grid-column:2;grid-row:2}.pad .r{grid-column:3;grid-row:2}
+.inv{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:14px}
+.inv .slots{display:flex;gap:4px;margin-top:4px}
+.slot{width:26px;height:26px;border-radius:6px;border:1px solid var(--line);background:#120e0b;display:grid;place-items:center}
+.slot svg{width:20px;height:20px}
+/* code window */
+.code .chead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.status{font-size:13px;font-weight:800;padding:3px 10px;border-radius:99px;border:1px solid var(--line)}
+.status.IDLE{color:var(--mut)}.status.RUNNING{color:#241806;background:var(--lamp);border-color:var(--lamp)}.status.ERROR{color:#ffc4b9;background:#3a1813;border-color:#7a3328}.status.FULL{color:#241806;background:var(--iron);border-color:var(--iron)}.status.DONE{color:#0e2416;background:var(--ok);border-color:var(--ok)}
+.ed{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);height:330px;border-radius:12px;border:1px solid #57473a;background:#0f0b09;overflow:hidden;font:14px/22px 'JetBrains Mono',monospace}
+.gut{overflow:hidden;color:#6f604f;text-align:right;padding:10px 8px 10px 0;border-right:1px solid #2a211a;user-select:none}
+.gut div{height:22px}
+.gut .cur{color:var(--lamp);font-weight:700}.gut .bad{color:var(--bad);font-weight:700}
+.edin{position:relative;overflow:hidden}
+.edin pre,.edin textarea{position:absolute;inset:0;margin:0;padding:10px 12px;font:inherit;white-space:pre;overflow:auto;tab-size:4;border:0}
+.edin pre{pointer-events:none;color:var(--ink)}
+.edin textarea{background:transparent;color:transparent;caret-color:var(--lamp);resize:none;outline:none}
+.edin textarea::selection{background:#ffc23d55;color:transparent}
+.ln{display:block;min-height:22px;margin:0 -12px;padding:0 12px}
+.ln.cur{background:#ffc23d26;box-shadow:inset 3px 0 var(--lamp)}
+.ln.bad{background:#ff857426;box-shadow:inset 3px 0 var(--bad)}
+.k{color:#ff9e64;font-weight:600}.b{color:var(--lamp2)}.n{color:#9ee0a8}.s{color:#e6b8ff}.c{color:#7d6d5b;font-style:italic}.cst{color:var(--dia)}
+.cons{margin-top:12px;background:#0f0b09;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:110px;max-height:200px;overflow:auto;font:13px/1.55 'JetBrains Mono',monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.cons .e{color:#ffc4b9}.cons .o{color:var(--ok)}.cons .h{color:var(--lamp2)}.cons .p{color:var(--ink)}.cons .m{color:var(--mut)}
+.lockcv{position:absolute;inset:0;background:#0f0b09e8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:10px;z-index:2}
+/* admin */
+.apanel{padding-block:20px 48px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
+.tab{min-height:40px;padding:6px 14px;border-radius:10px;border:1px solid var(--line);background:transparent;font-weight:600;color:var(--mut)}
+.tab[aria-selected=true]{background:var(--lamp);color:#241806;border-color:var(--lamp)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;color:var(--mut);font-size:13px;font-weight:700;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid #2a211a;vertical-align:middle}
+td .btn{margin:2px}
+.act{font:600 12px 'JetBrains Mono',monospace;padding:2px 8px;border-radius:6px;background:#2a2119;white-space:nowrap}
+.act.LOGIN,.act.LOGOUT{color:#b9e8c8}.act.LOGIN_FAILED,.act.LOCKOUT,.act.ACCOUNT_DELETED{color:#ffc4b9}.act.CONTENT_CHANGED,.act.BACKUP,.act.RESTORE{color:#ffe2a3}
+.grid2{display:grid;gap:18px}
+@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 36px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.hbar .tr{height:14px;border-radius:99px;background:#120e0b;border:1px solid var(--line);overflow:hidden}
+.hbar .tr i{display:block;height:100%;background:var(--lamp)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.filters>div{flex:1 1 150px}
+.filters label{margin-top:0}
+textarea.csv{width:100%;height:220px;border-radius:10px;border:1px solid #57473a;background:#0f0b09;padding:10px;font:13px/1.5 'JetBrains Mono',monospace}
+.ref td code{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--lamp2);white-space:nowrap}
+pre.ex{background:#0f0b09;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:13px/1.55 'JetBrains Mono',monospace;overflow-x:auto}
+.note{font-size:13px;color:var(--mut);margin-top:10px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.ed{height:280px}}
+@media(prefers-reduced-motion:reduce){.ent{transition:none}.t.flash{animation:none}}
+</style>
+
+<header class="top"><div class="wrap"><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 26 22 10" stroke="#bfae96" stroke-width="4" stroke-linecap="round"/><path d="M14 5c7-2 13 2 14 9-4-4-9-5-14-4Z" fill="#ffc23d"/></svg>Digorithm</div><span class="chip">Prototype v0.1</span><span class="sp"></span><span id="who"></span></div></header>
+<main id="app"></main>
+<div id="modal"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>Date.now(), DAY=864e5, MAX_STEPS=10000, CAP=5;
+const fmt=t=>t?new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}):'never';
+const KEY='digorithm-proto-v1';
+let db=null, me=null, game=null, lockTimer=null, adminTab='dash';
+
+/* ---------- storage ---------- */
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){}}
+function loadDb(){try{const s=localStorage.getItem(KEY);if(s)return JSON.parse(s)}catch(e){}return null}
+async function sha256(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return 'fnv'+(h>>>0).toString(16)}}
+function newSalt(){const a=new Uint8Array(8);try{crypto.getRandomValues(a)}catch(e){for(let i=0;i<8;i++)a[i]=Math.random()*256|0}return[...a].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const hashPw=(pw,s)=>sha256(s+':'+pw);
+function log(action,details,accId){db.log.push({id:db.log.length+1,t:now(),acc:accId??(me?me.id:null),action,details});persist()}
+const accById=id=>db.accounts.find(a=>a.id===id);
+const uname=id=>{const a=accById(id);return a?a.username:'(unknown)'};
+
+/* ---------- game content ---------- */
+const ORE={c:'coal',i:'iron',g:'gold',d:'diamond',u:'ruby'};
+const ORECOL={coal:'#3b3b3b',iron:'#d0814f',gold:'#f2c230',diamond:'#63e2ea',ruby:'#e8475f'};
+const CONST={UP:0,DOWN:1,LEFT:2,RIGHT:3,EMPTY:0,ROCK:1,WALL:2,COAL:3,IRON:4,GOLD:5,DIAMOND:6,RUBY:7};
+const TILECODE={'.':0,C:0,r:1,'#':2,c:3,i:4,g:5,d:6,u:7};
+const DIRS=[[0,-1],[0,1],[-1,0],[1,0]], DIRN=['UP','DOWN','LEFT','RIGHT'];
+const FEAT_AREA={var:2,if:3,loop:4,func:5};
+const FEAT_LABEL={var:'Variables (int) and arithmetic',if:'if / else and comparisons',loop:'Loops (while, for)',func:'Your own functions'};
+const BUILTINS={
+ move_up:{n:1,area:1,sig:'move_up(n)',desc:'Move the miner up n tiles.'},
+ move_down:{n:1,area:1,sig:'move_down(n)',desc:'Move the miner down n tiles.'},
+ move_left:{n:1,area:1,sig:'move_left(n)',desc:'Move the miner left n tiles.'},
+ move_right:{n:1,area:1,sig:'move_right(n)',desc:'Move the miner right n tiles.'},
+ mine:{n:1,area:1,sig:'mine(DIR)',desc:'Break the block next to the miner (UP, DOWN, LEFT, RIGHT). Ore goes into storage.'},
+ return_to_camp:{n:0,area:1,sig:'return_to_camp()',desc:'Walk back to the camp tent.'},
+ deposit:{n:0,area:1,sig:'deposit()',desc:'Empty storage into the camp stockpile. Only works at camp.'},
+ printf:{n:-1,area:1,sig:'printf("text %d", value)',desc:'Print text and numbers to the console.'},
+ storage_count:{n:0,area:2,sig:'storage_count()',desc:'How many resources the miner is carrying.'},
+ get_x:{n:0,area:2,sig:'get_x()',desc:"The miner's column."},
+ get_y:{n:0,area:2,sig:'get_y()',desc:"The miner's row."},
+ is_full:{n:0,area:3,sig:'is_full()',desc:'1 if storage is full, else 0.'},
+ scan:{n:1,area:3,sig:'scan(DIR)',desc:'Type of the next block: EMPTY, ROCK, WALL, COAL, IRON, GOLD, DIAMOND.'},
+ is_blocked:{n:1,area:3,sig:'is_blocked(DIR)',desc:'1 if the miner cannot move that way, else 0.'}
+};
+const AREAS=[
+ {id:1,name:'Coal Cave',concept:'Sequencing',res:'coal',amount:3,needs:null,
+  map:['############','#C.........#','#M...ccc...#','#..........#','#...r......#','#P.....c...#','#......c...#','############'],
+  starter:'void main() {\n    move_right(3);\n    mine(RIGHT);\n}\n',
+  lesson:['Sequencing means the computer runs your commands <b>one at a time, top to bottom</b>. Every command ends with a semicolon.','Your miner starts next to the camp tent. Walk it to the coal, break the blocks, then bring the coal home.'],
+  example:'void main() {\n    move_right(2);   // walk 2 tiles right\n    mine(RIGHT);     // break the block on the right\n    return_to_camp();\n    deposit();\n}',
+  task:'Deposit 3 Coal at the camp.',
+  hints:['The first coal block is 4 tiles to the right of the miner. Move 3, then mine RIGHT.','After you mine a block, that tile is empty, so you can move_right(1) into it and mine again.','Finish with return_to_camp(); and deposit(); so the coal counts.']},
+ {id:2,name:'Iron Cave',concept:'Variables',res:'iron',amount:4,needs:'var',
+  map:['############','#C.....r...#','#M..iiii...#','#..r.......#','#......i...#','#P...r.i...#','#..........#','############'],
+  starter:'void main() {\n    int steps = 2;\n    move_right(steps);\n    mine(RIGHT);\n}\n',
+  lesson:['A <b>variable</b> is a named box that holds a number. <code>int steps = 2;</code> makes a box called steps holding 2.','You can do math with variables: <code>steps = steps + 1;</code> New commands: <code>storage_count()</code>, <code>get_x()</code>, <code>get_y()</code>.'],
+  example:'void main() {\n    int steps = 2;\n    move_right(steps);\n    printf("Carrying %d\\n", storage_count());\n}',
+  task:'Deposit 4 Iron. Use at least one int variable.',
+  hints:['The iron row starts 3 tiles to the right of the miner.','Try int n = 1; and reuse move_right(n); between each mine(RIGHT);','Print your progress with printf("Carrying %d\\n", storage_count());']},
+ {id:3,name:'Gold Cave',concept:'Conditionals',res:'gold',amount:3,needs:'if',
+  map:['############','#C.........#','#M.grgrg...#','#....g.....#','#...r..g...#','#P.........#','#.....rr...#','############'],
+  starter:'void main() {\n    move_right(1);\n    if (scan(RIGHT) == GOLD) {\n        mine(RIGHT);\n    }\n}\n',
+  lesson:['An <b>if</b> statement runs code only when a condition is true. <code>scan(RIGHT)</code> tells you what block is next to the miner.','Rock gives nothing, but you still have to break it to walk through. Use if / else to tell gold and rock apart.'],
+  example:'if (scan(RIGHT) == GOLD) {\n    printf("Gold!\\n");\n    mine(RIGHT);\n} else {\n    mine(RIGHT);   // clear the rock\n}',
+  task:'Deposit 3 Gold. Use an if statement.',
+  hints:['Gold and rock alternate in the row next to the miner.','Every block in that row must be broken to move forward. The if just decides what you print or count.','Use is_full() to check storage before mining more.']},
+ {id:4,name:'Diamond Cave',concept:'Loops',res:'diamond',amount:5,needs:'loop',
+  map:['############','#C.........#','#M.dddddd..#','#..........#','#..r....r..#','#P..d...d..#','#..........#','############'],
+  starter:'void main() {\n    int i;\n    move_right(1);\n    for (i = 0; i < 2; i++) {\n        mine(RIGHT);\n        move_right(1);\n    }\n}\n',
+  lesson:['A <b>loop</b> repeats code. <code>for (i = 0; i &lt; 5; i++)</code> runs its body 5 times.','<code>while (condition)</code> repeats as long as the condition is true. A loop that never ends is stopped after 10,000 steps.'],
+  example:'int i;\nfor (i = 0; i < 5; i++) {\n    mine(RIGHT);\n    move_right(1);\n}',
+  task:'Deposit 5 Diamonds. Use a loop.',
+  hints:['Diamonds start 2 tiles right of the miner, so move_right(1) first.','Mine, then step into the empty tile, inside the loop.','Storage holds 5, so 5 diamonds fit in one trip.']},
+ {id:5,name:'Ruby Cave',concept:'Functions',full:true}
+];
+function areaCfg(id){const a=AREAS[id-1],c=(db.content||{})[id]||{};return{...a,amount:c.amount??a.amount,enabled:c.enabled??true}}
+
+/* ---------- seed ---------- */
+function newProgress(){return{unlocked:[1],completed:[],xp:0,lessons:[],hints:{},areas:{},played:0}}
+async function seed(){
+ const t=now();
+ db={v:1,accounts:[],log:[],attempts:[],progress:{},content:{},backups:[],nextId:1};
+ const mk=async(u,pw,role,x={})=>{const s=newSalt();const a={id:db.nextId++,username:u,salt:s,hash:await hashPw(pw,s),role,status:'ACTIVE',mustChange:false,failed:0,lockedUntil:0,created:t-21*DAY,lastLogin:0,...x};db.accounts.push(a);db.progress[a.id]=newProgress();return a};
+ const ad=await mk('admin','admin1234','ADMIN',{lastLogin:t-DAY});
+ const ju=await mk('juan','miner123','PLAYER',{lastLogin:t-2*DAY});
+ const an=await mk('ana','miner123','PLAYER',{lastLogin:t-DAY*0.3});
+ const be=await mk('ben','miner123','PLAYER',{lastLogin:t-9*DAY});
+ Object.assign(db.progress[ju.id],{unlocked:[1,2],completed:[1],xp:50,played:1260,lessons:[1]});
+ Object.assign(db.progress[an.id],{unlocked:[1,2,3,4],completed:[1,2,3],xp:150,played:3480,lessons:[1,2,3]});
+ Object.assign(db.progress[be.id],{played:420,lessons:[1]});
+ const A=(acc,area,ok,kind,ago,ms)=>db.attempts.push({acc,area,ok,kind,t:t-ago,ms,lines:4+Math.round(ago/DAY)%5});
+ A(be.id,1,false,'SYNTAX',9*DAY,1500);A(be.id,1,false,'RUNTIME',9*DAY-6e5,2200);A(be.id,1,false,'SYNTAX',9*DAY-9e5,900);
+ A(ju.id,1,false,'SYNTAX',3*DAY,1200);A(ju.id,1,false,'RUNTIME',3*DAY-4e5,3100);A(ju.id,1,true,null,3*DAY-8e5,5200);A(ju.id,2,false,'LOCKED',2*DAY,600);A(ju.id,2,false,'RUNTIME',2*DAY-3e5,2600);
+ A(an.id,1,true,null,6*DAY,4100);A(an.id,2,false,'SYNTAX',5*DAY,1300);A(an.id,2,true,null,5*DAY-5e5,6200);A(an.id,3,false,'RUNTIME',2*DAY,3400);A(an.id,3,false,'RUNTIME',2*DAY-2e5,3900);A(an.id,3,true,null,2*DAY-4e5,7100);A(an.id,4,false,'STEP_LIMIT',DAY*0.4,9000);
+ const L=(acc,action,details,ago)=>db.log.push({id:db.log.length+1,t:t-ago,acc,action,details});
+ L(ad.id,'ACCOUNT_CREATED','Default Admin account created on first launch (FR-05)',21*DAY);
+ L(be.id,'ACCOUNT_CREATED','Self-registered as PLAYER',10*DAY);L(be.id,'LOGIN','',9*DAY);
+ L(ju.id,'ACCOUNT_CREATED','Self-registered as PLAYER',4*DAY);L(ju.id,'LOGIN_FAILED','Wrong password',3*DAY+3e5);L(ju.id,'LOGIN','',3*DAY);
+ L(an.id,'LOGIN','',6*DAY);L(ad.id,'LOGIN','',DAY);L(ad.id,'CONTENT_CHANGED','Gold Cave hints updated',DAY-6e5);L(an.id,'LOGIN','',DAY*0.3);
+ db.log.sort((a,b)=>a.t-b.t).forEach((e,i)=>e.id=i+1);
+ persist();
+}
+
+/* ---------- UI helpers ---------- */
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>t.hidden=true,2600)}
+function modal(html,wide){const m=$('#modal');m.innerHTML=`<div class="modal${wide?' wide':''}" role="dialog" aria-modal="true"><div class="card">${html}</div></div>`;const f=$('input,textarea,button',m);if(f)setTimeout(()=>f.focus(),30);return m}
+function closeModal(){$('#modal').innerHTML=''}
+function header(){const w=$('#who');if(!me){w.innerHTML='';return}w.innerHTML=`<span style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="chip ${me.role==='ADMIN'?'admin':'player'}">${me.role}</span><b>${esc(me.username)}</b><button class="btn sm ghost" id="hpw">Change password</button><button class="btn sm" id="hout">Log out</button></span>`;$('#hout').onclick=logout;$('#hpw').onclick=()=>changePw(false)}
+
+/* ---------- auth (UC-01, UC-02, UC-03, UC-22) ---------- */
+function viewLogin(prefill='',note=''){
+ me=null;game=null;header();clearInterval(lockTimer);
+ $('#app').innerHTML=`<div class="wrap loginpg">
+ <div class="scene">${caveScene()}<div class="cap"><h1>Dig with code.</h1><p>Write real C commands to guide your miners through five caves, one programming concept at a time.</p></div></div>
+ <form class="card lcard" id="lf" novalidate>
+  <h2>Log in</h2><p class="mut small" style="margin:6px 0 0">One login for Players and Admins. Your account's role decides where you go.</p>
+  <div id="lmsg">${note?`<div class="msg ok">${esc(note)}</div>`:''}</div>
+  <label for="lu">Username</label><input id="lu" autocomplete="username" value="${esc(prefill)}">
+  <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password">
+  <button class="btn pri" style="width:100%;margin-top:18px">Log in</button>
+  <div class="divider">New to Digorithm?</div>
+  <button type="button" class="btn" style="width:100%" id="reg">Create new account</button>
+  <div class="demo">Demo accounts (sample data): Admin <code>admin / admin1234</code> · Player <code>juan / miner123</code><br><button type="button" class="btn sm ghost" id="reset" style="margin-top:8px">Reset demo data</button><span id="rsc"></span></div>
+ </form></div>`;
+ $('#lf').onsubmit=e=>{e.preventDefault();doLogin()};
+ $('#reg').onclick=register;
+ $('#reset').onclick=()=>{$('#rsc').innerHTML=` <button type="button" class="btn sm danger" id="rsy">Erase all changes?</button>`;$('#rsy').onclick=async()=>{try{localStorage.removeItem(KEY)}catch(e){}await seed();viewLogin('','Demo data restored.')}};
+ if(!prefill)$('#lu').focus();else $('#lp').focus();
+}
+function lmsg(html,cls='err'){$('#lmsg').innerHTML=`<div class="msg ${cls}">${html}</div>`}
+async function doLogin(){
+ const u=$('#lu').value.trim(),p=$('#lp').value;
+ if(!u||!p)return lmsg('Enter your username and password.');
+ const a=db.accounts.find(x=>x.username.toLowerCase()===u.toLowerCase());
+ if(!a){log('LOGIN_FAILED',`Unknown username "${u}"`,null);return lmsg('Invalid username or password.')}
+ if(a.lockedUntil>now())return showLock(a);
+ if(a.status!=='ACTIVE'){log('LOGIN_FAILED','Account is deactivated',a.id);return lmsg('This account is deactivated. Please contact the Admin.')}
+ if(await hashPw(p,a.salt)!==a.hash){
+  a.failed++;
+  if(a.failed>=5){a.failed=0;a.lockedUntil=now()+5*60e3;log('LOCKOUT','5 failed attempts: locked for 5 minutes (NFR-08)',a.id);return showLock(a)}
+  log('LOGIN_FAILED','Wrong password',a.id);return lmsg('Invalid username or password.');
+ }
+ a.failed=0;a.lastLogin=now();me=a;log('LOGIN',`Opened ${a.role==='ADMIN'?'Admin Dashboard':'Player Main Menu'}`,a.id);
+ if(a.mustChange)return changePw(true);
+ route();
+}
+function showLock(a){
+ clearInterval(lockTimer);
+ const tick=()=>{const s=Math.max(0,Math.ceil((a.lockedUntil-now())/1000));if(!$('#lmsg'))return clearInterval(lockTimer);if(!s){clearInterval(lockTimer);return lmsg('The lock has expired. You can try again.','info')}lmsg(`<b>Account locked.</b> Too many failed attempts. Try again in <b>${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</b>.`)};
+ tick();lockTimer=setInterval(tick,1000);
+}
+function validUser(u){if(!/^[A-Za-z0-9_]{4,20}$/.test(u))return 'Username must be 4 to 20 letters, numbers or _.';if(db.accounts.some(a=>a.username.toLowerCase()===u.toLowerCase()))return 'Username is already in use.';return ''}
+function register(){
+ modal(`<div class="mhead"><h2>Create new account</h2></div><p class="mut small" style="margin:0">New accounts are always <b>Player</b> accounts (FR-01).</p>
+ <form id="rf" novalidate><label for="ru">Username</label><input id="ru" autocomplete="username">
+ <label for="rp">Password (at least 8 characters)</label><input id="rp" type="password" autocomplete="new-password">
+ <label for="rc">Confirm password</label><input id="rc" type="password" autocomplete="new-password"><div id="rmsg"></div>
+ <div class="mfoot"><button type="button" class="btn ghost" id="rx">Cancel</button><button class="btn pri">Register</button></div></form>`);
+ $('#rx').onclick=closeModal;
+ $('#rf').onsubmit=async e=>{e.preventDefault();const u=$('#ru').value.trim(),p=$('#rp').value,c=$('#rc').value;
+  const bad=validUser(u)||(p.length<8?'Password must be at least 8 characters.':'')||(p!==c?'The two passwords do not match.':'');
+  if(bad)return $('#rmsg').innerHTML=`<div class="msg err">${esc(bad)}</div>`;
+  const s=newSalt();const a={id:db.nextId++,username:u,salt:s,hash:await hashPw(p,s),role:'PLAYER',status:'ACTIVE',mustChange:false,failed:0,lockedUntil:0,created:now(),lastLogin:0};
+  db.accounts.push(a);db.progress[a.id]=newProgress();log('ACCOUNT_CREATED','Self-registered as PLAYER',a.id);closeModal();viewLogin(u,'Account created. You can now log in.')};
+}
+function changePw(forced){
+ modal(`<div class="mhead"><h2>${forced?'Set a new password':'Change password'}</h2></div>${forced?'<p class="mut small" style="margin:0">You logged in with a temporary password. Choose your own to continue.</p>':''}
+ <form id="cf" novalidate>${forced?'':'<label for="cp0">Current password</label><input id="cp0" type="password" autocomplete="current-password">'}
+ <label for="cp1">New password</label><input id="cp1" type="password" autocomplete="new-password"><label for="cp2">Confirm new password</label><input id="cp2" type="password" autocomplete="new-password"><div id="cmsg"></div>
+ <div class="mfoot">${forced?'':'<button type="button" class="btn ghost" id="cx">Cancel</button>'}<button class="btn pri">Save password</button></div></form>`);
+ if(!forced)$('#cx').onclick=closeModal;
+ $('#cf').onsubmit=async e=>{e.preventDefault();const p1=$('#cp1').value,p2=$('#cp2').value;
+  if(!forced&&await hashPw($('#cp0').value,me.salt)!==me.hash)return $('#cmsg').innerHTML='<div class="msg err">Your current password is not correct.</div>';
+  if(p1.length<8)return $('#cmsg').innerHTML='<div class="msg err">Password must be at least 8 characters.</div>';
+  if(p1!==p2)return $('#cmsg').innerHTML='<div class="msg err">The two passwords do not match.</div>';
+  me.salt=newSalt();me.hash=await hashPw(p1,me.salt);me.mustChange=false;log('PASSWORD_CHANGED',forced?'Replaced a temporary password':'',me.id);closeModal();toast('Password saved');if(forced)route()};
+}
+function logout(){if(game){saveArea();toast('Game saved')}log('LOGOUT','',me.id);viewLogin()}
+function route(){header();if(me.role==='ADMIN')viewAdmin();else viewMenu()}
+
+/* ---------- art ---------- */
+const ROCKP='<path d="M5 30 8 14 18 6 31 9 36 22 31 33 15 35Z" fill="#5d554d"/><path d="M8 14 18 6 31 9 22 15Z" fill="#7a7066"/><path d="M15 35 31 33 36 22 26 27Z" fill="#423c36"/>';
+const oreSvg=col=>`<svg viewBox="0 0 40 40" aria-hidden="true">${ROCKP}<g fill="${col}" stroke="#0007" stroke-width=".8"><path d="M11 18l5-3 3 4-4 4Z"/><path d="M21 21l6-2 2 5-5 3Z"/><path d="M16 27l4-1 1 4-4 1Z"/><path d="M23 11l4 0 1 4-4 1Z"/></g><g fill="#fffa"><circle cx="14" cy="17" r="1"/><circle cx="24" cy="21" r="1.1"/></g></svg>`;
+const TILESVG={'#':'<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#0d0a08"/><path d="M0 13h40M0 27h40M13 0v13M30 13v14M9 27v13M26 27v13" stroke="#211913" stroke-width="2"/></svg>',
+ r:`<svg viewBox="0 0 40 40" aria-hidden="true">${ROCKP}</svg>`,c:oreSvg('#141414'),i:oreSvg(ORECOL.iron),g:oreSvg(ORECOL.gold),d:oreSvg(ORECOL.diamond),u:oreSvg(ORECOL.ruby),
+ C:'<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 33 20 9 34 33Z" fill="#c8693a"/><path d="M20 9 34 33H20Z" fill="#9c4f2a"/><path d="M16 33 20 23 24 33Z" fill="#1a120d"/><path d="M20 9V3" stroke="#d9c9b0" stroke-width="1.5"/><path d="M20 3h7l-2 2 2 2h-7Z" fill="#ffc23d"/></svg>'};
+const MINER='<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="36" rx="11" ry="3" fill="#0008"/><rect x="12" y="20" width="16" height="13" rx="4" fill="#e07b2e"/><rect x="12" y="26" width="16" height="3" fill="#ffe08a"/><circle cx="20" cy="15" r="7" fill="#e8b58c"/><path d="M12 14a8 8 0 0 1 16 0Z" fill="#ffc23d"/><rect x="11" y="13" width="18" height="2.5" rx="1" fill="#d99a14"/><circle cx="20" cy="9.5" r="2.4" fill="#fff6c9"/><circle cx="17.5" cy="17" r="1" fill="#2a1a10"/><circle cx="22.5" cy="17" r="1" fill="#2a1a10"/></svg>';
+const MGR='<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="36" rx="11" ry="3" fill="#0008"/><rect x="12" y="20" width="16" height="13" rx="4" fill="#3c6fd1"/><path d="M20 20v13" stroke="#284c94" stroke-width="2"/><circle cx="20" cy="14" r="7" fill="#c98f66"/><path d="M13 12c1-6 13-6 14 0-4-2-10-2-14 0Z" fill="#2a1a10"/><circle cx="17.5" cy="15" r="1" fill="#2a1a10"/><circle cx="22.5" cy="15" r="1" fill="#2a1a10"/><rect x="26" y="22" width="8" height="10" rx="1" fill="#f4ead8"/><path d="M27.5 25h5M27.5 27.5h5M27.5 30h3" stroke="#7d6d5b"/></svg>';
+const nug=col=>`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 12 7 5l8 1 2 7-6 4Z" fill="${col}" stroke="#0008"/><circle cx="8" cy="9" r="1.3" fill="#fffa"/></svg>`;
+function caveScene(){
+ let s=11;const r=()=>(s=s*16807%2147483647)/2147483647;
+ let g='<defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#ffdb85" stop-opacity=".55"/><stop offset="1" stop-color="#ffdb85" stop-opacity="0"/></linearGradient></defs><rect width="600" height="500" fill="#3b2a1e"/>';
+ ['#33251b','#2a1f17','#211812','#18120d'].forEach((c,i)=>{const y=70+i*105;g+=`<path d="M0 ${y}C160 ${y-26} 330 ${y+30} 600 ${y-14}V500H0Z" fill="${c}"/>`});
+ const cols=['#f2c230','#63e2ea','#e8475f','#d0814f','#0a0a0a'];
+ for(let i=0;i<52;i++){const x=r()*600,y=70+r()*400,z=4+r()*8;g+=`<path d="M${x.toFixed(0)} ${y.toFixed(0)}l${z.toFixed(1)} ${(-z*.6).toFixed(1)} ${(z*.9).toFixed(1)} ${(z*.7).toFixed(1)} ${(-z*.4).toFixed(1)} ${z.toFixed(1)} ${(-z).toFixed(1)} ${(-z*.2).toFixed(1)}Z" fill="${cols[i%5]}" opacity="${(.5+r()*.45).toFixed(2)}"/>`}
+ g+='<path d="M-10 250H420Q470 250 470 300V360H-10Z" fill="#0b0806"/><path d="M330 300L600 230V380Z" fill="url(#lg)"/><path d="M0 352H460" stroke="#5a4532" stroke-width="5"/><path d="M0 344H460" stroke="#3a2c20" stroke-width="3"/>';
+ for(let x=10;x<460;x+=34)g+=`<rect x="${x}" y="340" width="20" height="16" fill="#3a2c20"/>`;
+ g+=`<g transform="translate(250 248) scale(2.6)">${MINER.replace(/<\/?svg[^>]*>/g,'')}</g><g transform="translate(120 248) scale(2.6)">${MGR.replace(/<\/?svg[^>]*>/g,'')}</g>`;
+ g+=`<g transform="translate(470 300) scale(1.9)">${oreSvg('#f2c230').replace(/<\/?svg[^>]*>/g,'')}</g><g transform="translate(520 320) scale(1.5)">${oreSvg('#63e2ea').replace(/<\/?svg[^>]*>/g,'')}</g>`;
+ return `<svg viewBox="0 0 600 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${g}</svg>`;
+}
+
+/* ---------- player menu (UC-04 to UC-16, UC-23) ---------- */
+const prog=()=>db.progress[me.id]||(db.progress[me.id]=newProgress());
+function totalDep(p){let n=0;for(const k in p.totals||{})n+=p.totals[k];return n}
+function viewMenu(){
+ stopClock();game=null;const p=prog();const lvl=1+Math.floor(p.xp/100);
+ $('#app').innerHTML=`<div class="wrap menu">
+ <div style="display:flex;gap:14px;align-items:end;flex-wrap:wrap"><div><h1>Welcome, ${esc(me.username)}</h1><p class="mut" style="margin:8px 0 0">Pick a cave. Each one teaches a new C concept.</p></div><span class="sp"></span><button class="btn" id="mprog">My progress</button></div>
+ <div class="stats"><div class="stat"><b>${lvl}</b><span>Manager level</span></div><div class="stat"><b>${p.xp}</b><span>XP earned</span></div><div class="stat"><b>${p.completed.length}/4</b><span>Caves cleared</span></div><div class="stat"><b>${totalDep(p)}</b><span>Resources deposited this build</span></div></div>
+ <div class="areas">${AREAS.map(a=>{const open=!a.full&&p.unlocked.includes(a.id),done=p.completed.includes(a.id);const col=ORECOL[a.res]||ORECOL.ruby;
+  const st=a.full?'Full version (Godot)':done?'Cleared ✓':open?'Play':'Locked: clear the cave before';
+  return `<button class="area${open?'':' lock'}" data-a="${a.id}" ${open?'':'disabled'}><span class="num">Area ${a.id} · ${a.concept}</span><span class="nm">${a.name}</span><span class="ore">${oreSvg(col)}</span><span class="st" style="color:${done?'var(--ok)':open?'var(--lamp)':'var(--mut)'}">${st}</span></button>`}).join('')}</div>
+ <div class="card small"><b>What this prototype covers:</b> one login for both roles, registration, lockout, the Manager (WASD), a programmable Miner, the Code Window with a real C-subset interpreter, error messages with hints, storage and deposit, 4 playable caves, autosave, and the Admin Panel. <span class="mut">Left for the Godot build: 3 miners, upgrades, story scenes, Ruby Cave (functions), save slots.</span></div></div>`;
+ $$('.area[data-a]').forEach(b=>b.onclick=()=>enterArea(+b.dataset.a));
+ $('#mprog').onclick=myProgress;
+}
+function myProgress(){
+ const p=prog();const at=db.attempts.filter(x=>x.acc===me.id);
+ modal(`<div class="mhead"><h2>My progress</h2></div><div class="scroll"><table><thead><tr><th>Cave</th><th>Status</th><th>Attempts</th><th>Successful runs</th></tr></thead><tbody>${AREAS.slice(0,4).map(a=>{const aa=at.filter(x=>x.area===a.id);return `<tr><td>${a.name}</td><td>${p.completed.includes(a.id)?'Cleared':p.unlocked.includes(a.id)?'In progress':'Locked'}</td><td>${aa.length}</td><td>${aa.filter(x=>x.ok).length}</td></tr>`}).join('')}</tbody></table></div><p class="note">Time played: ${Math.round(p.played/60)} min · Level ${1+Math.floor(p.xp/100)} · ${p.xp} XP (FR-55)</p><div class="mfoot"><button class="btn pri" id="mx">Close</button></div>`);
+ $('#mx').onclick=closeModal;
+}
+
+/* ---------- game ---------- */
+function freshArea(id){const a=AREAS[id-1];let miner,mgr,camp;const g=a.map.map((row,y)=>row.split('').map((c,x)=>{if(c==='M'){miner={x,y};return '.'}if(c==='P'){mgr={x,y};return '.'}if(c==='C')camp={x,y};return c}).join(''));return{v:1,grid:g,miner,mgr,camp,storage:[],dep:{},code:a.starter,cleared:false}}
+function enterArea(id){
+ const p=prog();if(!p.areas[id])p.areas[id]=freshArea(id);
+ game={id,st:p.areas[id],selected:false,running:false,speed:2,status:'IDLE',bad:0,cur:0};
+ renderGame();startClock();
+ if(!p.lessons.includes(id)){p.lessons.push(id);persist();showLesson(id)}
+}
+function startClock(){stopClock();startClock.h=setInterval(()=>{if(game&&me){prog().played+=5}},5000)}
+function stopClock(){clearInterval(startClock.h)}
+function saveArea(silent){persist();if(!silent)toast('Game saved '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}))}
+function addTotal(r){const p=prog();p.totals=p.totals||{};p.totals[r]=(p.totals[r]||0)+1}
+function renderGame(){
+ const a=areaCfg(game.id);
+ $('#app').innerHTML=`<div class="wrap game">
+ <section class="card">
+  <div class="ghead"><button class="btn sm ghost" id="gback">← Caves</button><h2 style="font-family:'Pixelify Sans',monospace;font-size:26px">Area ${a.id}: ${a.name}</h2><span class="chip">${a.concept}</span><span class="sp"></span><button class="btn sm" id="gles">Lesson</button><button class="btn sm" id="gsave">Save</button></div>
+  <div class="obj" id="gobj"></div>
+  <div class="mine" id="mine"><div class="tiles" id="tiles"></div><div class="ent" id="emgr">${MGR}<span class="tag" style="color:#bcd3ff">Manager</span></div><div class="ent" id="emin">${MINER}<span class="tag" style="color:var(--lamp2)">Miner</span></div></div>
+  <div class="legend"><span><i style="background:#e07b2e"></i>Miner (you program it)</span><span><i style="background:#3c6fd1"></i>Manager (you walk it)</span><span><i style="background:#c8693a"></i>Camp (deposit here)</span></div>
+  <div class="ctrls"><div class="pad" aria-label="Move the Manager"><button class="u" data-d="0" aria-label="Up">W</button><button class="l" data-d="2" aria-label="Left">A</button><button class="d" data-d="1" aria-label="Down">S</button><button class="r" data-d="3" aria-label="Right">D</button></div><button class="btn" id="gtalk">Talk to miner (E)</button><span class="sp"></span><span id="grs"><button class="btn sm ghost" id="greset">Reset cave</button></span></div>
+  <div class="inv" id="ginv"></div>
+ </section>
+ <section class="card code" id="code"></section></div>`;
+ $('#gback').onclick=()=>{if(game.running){game.stopReq=true}saveArea(true);viewMenu()};
+ $('#gles').onclick=()=>showLesson(game.id);$('#gsave').onclick=()=>saveArea(false);
+ $$('.pad button').forEach(b=>b.onclick=()=>mgrMove(+b.dataset.d));$('#gtalk').onclick=talk;
+ $('#greset').onclick=()=>{$('#grs').innerHTML='<button class="btn sm danger" id="gry">Reset the map?</button>';$('#gry').onclick=()=>{if(game.running)return;const code=game.st.code;const f=freshArea(game.id);f.code=code;f.cleared=game.st.cleared;prog().areas[game.id]=f;game.st=f;game.selected=false;persist();renderGame();toast('Cave reset')}};
+ renderTiles();renderEnts();renderInv();renderCode();
+}
+function renderTiles(){
+ const S=game.st;let h='';for(let y=0;y<8;y++)for(let x=0;x<12;x++){const c=S.grid[y][x];const fl=game.flash&&game.flash[0]===x&&game.flash[1]===y;h+=`<div class="t ${c==='#'?'w':'f'}${fl?' flash':''}">${TILESVG[c]||''}</div>`}
+ game.flash=null;$('#tiles').innerHTML=h;
+}
+function renderEnts(){const S=game.st;for(const[id,p]of[['emin',S.miner],['emgr',S.mgr]]){const e=$('#'+id);e.style.left=(p.x/12*100)+'%';e.style.top=(p.y/8*100)+'%'}$('#gtalk').classList.toggle('pri',near()&&!game.selected)}
+function renderInv(){
+ const S=game.st,a=areaCfg(game.id),have=S.dep[a.res]||0;
+ $('#gobj').innerHTML=a.enabled?`<b>Goal:</b> <span>${esc(a.task.replace(/\d+/,a.amount))}</span><div class="bar" aria-label="Goal progress"><i style="width:${Math.min(100,have/a.amount*100)}%"></i></div><b style="white-space:nowrap">${Math.min(have,a.amount)}/${a.amount}</b>${S.cleared?'<span class="chip player">Cleared ✓</span>':''}`:'<span class="mut">This challenge is turned off by the Admin. Free mining.</span>';
+ const slots=Array.from({length:CAP},(_,i)=>`<span class="slot">${S.storage[i]?nug(ORECOL[S.storage[i]]):''}</span>`).join('');
+ const dep=Object.entries(S.dep).map(([k,v])=>`<span class="chip">${nug(ORECOL[k]).replace('<svg','<svg style="width:16px;height:16px"')} ${v} ${k}</span>`).join(' ')||'<span class="mut">empty</span>';
+ $('#ginv').innerHTML=`<div><b>Miner storage</b> <span class="mut">${S.storage.length}/${CAP}</span><div class="slots">${slots}</div></div><div><b>Camp stockpile</b><div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap">${dep}</div></div>`;
+ if(!game.running)setStatus(S.storage.length>=CAP?'FULL':game.status==='FULL'?'IDLE':game.status);
+}
+function setStatus(s){game.status=s;const e=$('#mstat');if(e){e.className='status '+s;e.textContent={IDLE:'Idle',RUNNING:'Running',ERROR:'Error',FULL:'Storage full',DONE:'Finished'}[s]}}
+function renderCode(){
+ const c=$('#code');
+ c.innerHTML=`<div class="chead"><h2>Code Window</h2><span class="status IDLE" id="mstat">Idle</span><span class="sp"></span><button class="btn sm ghost" id="cref">Commands</button><button class="btn sm ghost" id="chint">Hint</button></div>
+ <div style="position:relative"><div class="ed"><div class="gut" id="gut"></div><div class="edin"><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="C program for the miner"></textarea></div></div>
+ ${game.selected?'':'<div class="lockcv"><b style="font-size:18px">No miner selected</b><span class="mut">Walk the Manager next to the Miner with W A S D, then press E or Talk to miner.</span></div>'}</div>
+ <div class="ctrls"><button class="btn pri" id="crun">▶ Run</button><button class="btn" id="cstop" disabled>■ Stop</button><label for="cspd" style="margin:0">Speed</label><select id="cspd" style="width:auto"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select></div>
+ <div class="cons" id="cons" role="log" aria-live="polite"><span class="m">Output appears here.</span></div>`;
+ const ta=$('#src');ta.value=game.st.code;$('#cspd').value=game.speed;
+ ta.oninput=()=>{game.st.code=ta.value;game.bad=0;paint()};
+ ta.onscroll=()=>{$('#hl').scrollTop=ta.scrollTop;$('#hl').scrollLeft=ta.scrollLeft;$('#gut').scrollTop=ta.scrollTop};
+ ta.onkeydown=e=>{if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('    ',s,ta.selectionEnd,'end');ta.oninput()}};
+ $('#crun').onclick=run;$('#cstop').onclick=()=>{if(game.running)game.stopReq=true};
+ $('#cspd').onchange=e=>game.speed=+e.target.value;
+ $('#cref').onclick=showRef;$('#chint').onclick=showHint;
+ paint();setStatus(game.st.storage.length>=CAP?'FULL':'IDLE');
+}
+function hlLine(l){
+ let out='',m,last=0;const re=/(\/\/.*$)|("(?:[^"\\]|\\.)*"?)|\b(void|int|if|else|while|for|return|break|continue)\b|\b(UP|DOWN|LEFT|RIGHT|EMPTY|ROCK|WALL|COAL|IRON|GOLD|DIAMOND|RUBY)\b|\b([A-Za-z_]\w*)(?=\s*\()|\b(\d+)\b/g;
+ while((m=re.exec(l))){out+=esc(l.slice(last,m.index));const cls=m[1]?'c':m[2]?'s':m[3]?'k':m[4]?'cst':m[5]?(BUILTINS[m[5]]?'b':''):'n';out+=cls?`<span class="${cls}">${esc(m[0])}</span>`:esc(m[0]);last=re.lastIndex;if(!m[0])re.lastIndex++}
+ return out+esc(l.slice(last));
+}
+function paint(){
+ const ta=$('#src');if(!ta)return;const L=ta.value.split('\n');
+ $('#hl').innerHTML=L.map((l,i)=>`<span class="ln${i+1===game.cur?' cur':''}${i+1===game.bad?' bad':''}">${hlLine(l)||' '}</span>`).join('');
+ $('#gut').innerHTML=L.map((_,i)=>`<div class="${i+1===game.cur?'cur':''}${i+1===game.bad?' bad':''}">${i+1}</div>`).join('')+'<div></div>';
+ $('#hl').scrollTop=ta.scrollTop;$('#gut').scrollTop=ta.scrollTop;
+}
+function cprint(t,c='p'){const k=$('#cons');if(!k)return;if(k.dataset.fresh!=='1'){k.innerHTML='';k.dataset.fresh='1'}const d=document.createElement('div');d.className=c;d.textContent=t;k.appendChild(d);while(k.childElementCount>150)k.firstChild.remove();k.scrollTop=k.scrollHeight}
+function near(){const S=game.st;return Math.abs(S.mgr.x-S.miner.x)<=1&&Math.abs(S.mgr.y-S.miner.y)<=1}
+function mgrMove(d){if(!game)return;const S=game.st,[dx,dy]=DIRS[d],nx=S.mgr.x+dx,ny=S.mgr.y+dy,c=(S.grid[ny]||'')[nx];if(!(c==='.'||c==='C'))return;if(nx===S.miner.x&&ny===S.miner.y)return;S.mgr={x:nx,y:ny};renderEnts()}
+function talk(){if(!game)return;if(!near())return toast('Walk next to the miner first (W A S D)');if(!game.selected){game.selected=true;renderCode();renderEnts();toast('Miner selected: Code Window is open')}$('#src').focus()}
+document.addEventListener('keydown',e=>{if(!game||!$('#mine'))return;const tg=e.target.tagName;if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||$('#modal').innerHTML)return;const k=e.key.toLowerCase();const d={w:0,arrowup:0,s:1,arrowdown:1,a:2,arrowleft:2,d:3,arrowright:3}[k];if(d!==undefined){e.preventDefault();mgrMove(d)}else if(k==='e'){e.preventDefault();talk()}});
+function showLesson(id){const a=AREAS[id-1];modal(`<div class="mhead"><span class="chip">Area ${a.id} lesson</span></div><h2 style="margin-bottom:10px">${a.concept}</h2>${a.lesson.map(p=>`<p>${p}</p>`).join('')}<pre class="ex">${esc(a.example)}</pre><p><b>Practice task:</b> ${esc(a.task.replace(/\d+/,areaCfg(id).amount))}</p><div class="mfoot"><button class="btn" id="lref">Command reference</button><button class="btn pri" id="lx">Start mining</button></div>`,true);$('#lx').onclick=closeModal;$('#lref').onclick=showRef}
+function showRef(){const mx=Math.max(...prog().unlocked);const rows=Object.entries(BUILTINS).map(([k,b])=>`<tr${b.area>mx?' style="opacity:.45"':''}><td><code>${esc(b.sig)}</code></td><td>${esc(b.desc)}</td><td style="white-space:nowrap">${b.area>mx?'Area '+b.area:'Unlocked'}</td></tr>`).join('');const feats=Object.entries(FEAT_AREA).map(([f,n])=>`<tr${n>mx?' style="opacity:.45"':''}><td><code>${{var:'int x = 1;  + - * / %',if:'if / else  == != < >',loop:'while / for',func:'int f(int a) { }'}[f]}</code></td><td>${FEAT_LABEL[f]}</td><td style="white-space:nowrap">${n>mx?'Area '+n:'Unlocked'}</td></tr>`).join('');
+ modal(`<div class="mhead"><h2>Command reference</h2></div><p class="mut small" style="margin:0">Greyed rows unlock in later caves (FR-33, FR-40).</p><div class="scroll ref"><table><thead><tr><th>Command</th><th>What it does</th><th>Status</th></tr></thead><tbody>${rows}${feats}</tbody></table></div><div class="mfoot"><button class="btn pri" id="rfx">Close</button></div>`,true);$('#rfx').onclick=closeModal}
+function showHint(){const a=AREAS[game.id-1],p=prog();const n=p.hints[a.id]||0;const i=Math.min(n,a.hints.length-1);p.hints[a.id]=n+1;persist();cprint(`Hint ${i+1} of ${a.hints.length}: ${a.hints[i]}`,'h')}
+
+/* ---------- running a program (UC-06, UC-07, UC-08) ---------- */
+const delay=()=>({1:380,2:190,4:80})[game.speed];
+function run(){
+ if(!game||game.running)return;if(!game.selected)return toast('Walk to the miner and press E first');
+ const src=$('#src').value,t0=now(),mx=Math.max(...prog().unlocked);game.st.code=src;game.bad=0;game.cur=0;
+ const k=$('#cons');k.innerHTML='';k.dataset.fresh='1';
+ let pr;try{pr=parse(src,mx)}catch(e){if(!e.kind)e={kind:'SYNTAX',line:1,msg:String(e),hint:''};return finish(e,t0,src)}
+ cprint('Program is valid. Running…','m');game.prog=pr;game.running=true;game.stopReq=false;setStatus('RUNNING');$('#crun').disabled=true;$('#cstop').disabled=false;
+ const it=interp(pr,makeApi());let steps=0;
+ const pump=()=>{
+  if(!game||!game.running)return;
+  if(game.stopReq)return finish({kind:'STOPPED',line:game.cur,msg:'You stopped the program.',hint:'The miner is now Idle.'},t0,src);
+  let burst=0;
+  try{while(true){const r=it.next();if(r.done){game.steps=steps;return finish(null,t0,src)}steps++;const v=r.value;game.cur=v.line;
+   if(v.anim){renderTiles();renderEnts();renderInv();paint();game.timer=setTimeout(pump,delay());return}
+   if(steps<60){paint();game.timer=setTimeout(pump,delay()*.45);return}
+   if(++burst>400){paint();game.timer=setTimeout(pump,0);return}}}
+  catch(e){if(e&&e.kind)return finish(e,t0,src);return finish({kind:'RUNTIME',line:game.cur||1,msg:'Something unexpected went wrong while running.',hint:String(e&&e.message||e)},t0,src)}
+ };
+ pump();
+}
+function finish(err,t0,src){
+ if(!game)return;clearTimeout(game.timer);game.running=false;
+ const lines=src.split('\n').filter(l=>l.trim()).length;
+ db.attempts.push({acc:me.id,area:game.id,ok:!err,kind:err?err.kind:null,t:now(),ms:now()-t0,lines});
+ if(err){game.bad=err.kind==='STOPPED'?0:err.line;if(err.kind==='STOPPED')cprint(err.msg+' '+err.hint,'m');else{cprint(`Line ${err.line}: ${err.msg}`,'e');if(err.hint)cprint('Hint: '+err.hint,'h')}setStatus(err.kind==='STOPPED'?'IDLE':'ERROR')}
+ else{cprint(`Program finished in ${game.steps} step${game.steps===1?'':'s'}.`,'o');setStatus('DONE')}
+ game.cur=0;paint();persist();renderInv();if(err&&err.kind!=='STOPPED')setStatus('ERROR');
+ const b1=$('#crun'),b2=$('#cstop');if(b1)b1.disabled=false;if(b2)b2.disabled=true;
+ if(game.justCleared){game.justCleared=false;cleared()}
+}
+function checkGoal(){
+ const S=game.st,a=areaCfg(game.id);if(!a.enabled||S.cleared)return;if((S.dep[a.res]||0)<a.amount)return;
+ if(a.needs&&!game.prog.features.has(a.needs)){if(!S.warned){cprint(`Goal reached, but this cave asks you to use ${FEAT_LABEL[a.needs].toLowerCase()}. Reset the cave and try again using it.`,'h');S.warned=true}return}
+ S.cleared=true;const p=prog();if(!p.completed.includes(a.id)){p.completed.push(a.id);p.xp+=50;if(a.id<4&&!p.unlocked.includes(a.id+1))p.unlocked.push(a.id+1)}persist();game.justCleared=true;
+}
+function cleared(){const a=AREAS[game.id-1],nx=AREAS[game.id];const canGo=nx&&!nx.full;
+ modal(`<div style="text-align:center"><div style="width:90px;height:90px;margin:0 auto">${oreSvg(ORECOL[a.res])}</div><h1 style="margin:10px 0">${a.name} cleared!</h1><p>+50 XP. ${canGo?`<b>${nx.name}</b> is now unlocked: <b>${nx.concept}</b>.`:'You finished every cave in this prototype.'}</p></div><div class="mfoot" style="justify-content:center"><button class="btn" id="cmenu">Back to caves</button>${canGo?`<button class="btn pri" id="cnext">Go to ${nx.name}</button>`:''}</div>`);
+ $('#cmenu').onclick=()=>{closeModal();viewMenu()};if(canGo)$('#cnext').onclick=()=>{closeModal();enterArea(nx.id)}}
+function bfs(a,b,ok){const k=(x,y)=>x+','+y,prev={},q=[a];prev[k(a.x,a.y)]=null;while(q.length){const c=q.shift();if(c.x===b.x&&c.y===b.y){const path=[];let n=c;while(n&&!(n.x===a.x&&n.y===a.y)){path.unshift(n);n=prev[k(n.x,n.y)]}return path}for(const[dx,dy]of DIRS){const nx=c.x+dx,ny=c.y+dy;if(nx<0||ny<0||nx>=12||ny>=8||k(nx,ny)in prev||!ok(nx,ny))continue;prev[k(nx,ny)]=c;q.push({x:nx,y:ny})}}return null}
+function makeApi(){
+ const S=game.st,tile=(x,y)=>(y<0||y>=8||x<0||x>=12)?'#':S.grid[y][x],setT=(x,y,c)=>{S.grid[y]=S.grid[y].slice(0,x)+c+S.grid[y].slice(x+1)},walk=c=>c==='.'||c==='C';
+ const nm=c=>({'#':'a wall',r:'a rock',c:'a coal block',i:'an iron block',g:'a gold block',d:'a diamond block',u:'a ruby block'}[c]||'something');
+ const dir=(d,l)=>{if(!(d>=0&&d<=3))throw rt(l,`${d} is not a direction.`,'Use UP, DOWN, LEFT or RIGHT, for example mine(RIGHT);');return d};
+ function* move(d,n,l){n|=0;if(n<0)throw rt(l,`You can't move ${n} tiles.`,'Use a positive number, or move the other way.');if(n>20)throw rt(l,`${n} tiles is too far for one move.`,'The cave is only 12 tiles wide.');
+  for(let i=0;i<n;i++){const[dx,dy]=DIRS[d],x=S.miner.x+dx,y=S.miner.y+dy,c=tile(x,y);if(!walk(c))throw rt(l,`The miner is blocked by ${nm(c)} after moving ${i} of ${n} tile${n>1?'s':''}.`,c==='#'?'Walls cannot be broken. Try another way.':`Break it first with mine(${DIRN[d]});`);S.miner={x,y};yield{line:l,anim:true}}return 0}
+ return{
+  move_up:(a,l)=>move(0,a[0],l),move_down:(a,l)=>move(1,a[0],l),move_left:(a,l)=>move(2,a[0],l),move_right:(a,l)=>move(3,a[0],l),
+  mine:function*(a,l){const d=dir(a[0],l),[dx,dy]=DIRS[d],x=S.miner.x+dx,y=S.miner.y+dy,c=tile(x,y);
+   if(c==='#')throw rt(l,`There is a wall to the ${DIRN[d]}. Walls cannot be broken.`,'Mine a rock or an ore block instead.');
+   if(walk(c)){cprint(`Line ${l}: there is nothing to mine to the ${DIRN[d]}.`,'m');yield{line:l};return 0}
+   if(ORE[c]&&S.storage.length>=CAP)throw rt(l,`Storage full (${CAP}/${CAP}). The miner can't carry more.`,'Go back with return_to_camp(); then deposit();');
+   setT(x,y,'.');game.flash=[x,y];if(ORE[c])S.storage.push(ORE[c]);yield{line:l,anim:true};return 0},
+  return_to_camp:function*(a,l){const path=bfs(S.miner,S.camp,(x,y)=>walk(tile(x,y)));if(!path)throw rt(l,'There is no open path back to camp.','Clear the blocks between the miner and the tent.');for(const p of path){S.miner=p;yield{line:l,anim:true}}return 0},
+  deposit:function*(a,l){if(S.miner.x!==S.camp.x||S.miner.y!==S.camp.y)throw rt(l,'The miner is not at camp, so it cannot deposit.','Call return_to_camp(); first.');if(!S.storage.length){cprint(`Line ${l}: nothing to deposit.`,'m');yield{line:l};return 0}
+   const n=S.storage.length;for(const r of S.storage){S.dep[r]=(S.dep[r]||0)+1;addTotal(r)}S.storage=[];cprint(`Deposited ${n} resource${n>1?'s':''} at camp. Autosaved.`,'o');checkGoal();persist();yield{line:l,anim:true};return 0},
+  printf:function*(a,l){let i=1;const out=String(a[0]).replace(/%d/g,()=>String(a[i++]??0));cprint(out.replace(/\n$/,''),'p');yield{line:l};return 0},
+  storage_count:function*(){return S.storage.length},get_x:function*(){return S.miner.x},get_y:function*(){return S.miner.y},
+  is_full:function*(){return S.storage.length>=CAP?1:0},
+  scan:function*(a,l){const d=dir(a[0],l),[dx,dy]=DIRS[d];return TILECODE[tile(S.miner.x+dx,S.miner.y+dy)]??2},
+  is_blocked:function*(a,l){const d=dir(a[0],l),[dx,dy]=DIRS[d];return walk(tile(S.miner.x+dx,S.miner.y+dy))?0:1}
+ };
+}
+
+/* ---------- Digorithm C: lexer, parser, interpreter ---------- */
+const KW=new Set(['void','int','if','else','while','for','return','break','continue']);
+const E=(kind,line,msg,hint)=>({kind,line,msg,hint:hint||''});
+const rt=(line,msg,hint)=>E('RUNTIME',line,msg,hint);
+const LOCKHINT={var:'In Coal Cave, write numbers directly, like move_right(3);',if:'Clear Iron Cave to unlock if.',loop:'For now, repeat the commands line by line.',func:'Your own functions come in the full version.'};
+function lex(src){
+ const T=[];let i=0,line=1;const n=src.length;
+ while(i<n){const c=src[i];
+  if(c==='\n'){line++;i++;continue}if(/\s/.test(c)){i++;continue}
+  if(c==='/'&&src[i+1]==='/'){while(i<n&&src[i]!=='\n')i++;continue}
+  if(c==='/'&&src[i+1]==='*'){const st=line;i+=2;while(i<n&&!(src[i]==='*'&&src[i+1]==='/')){if(src[i]==='\n')line++;i++}if(i>=n)throw E('SYNTAX',st,'This comment is never closed.','End it with */');i+=2;continue}
+  if(/[0-9]/.test(c)){let j=i;while(j<n&&/[0-9]/.test(src[j]))j++;if(/[A-Za-z_]/.test(src[j]||''))throw E('SYNTAX',line,'Names cannot start with a number.');T.push({t:'num',v:+src.slice(i,j),line});i=j;continue}
+  if(/[A-Za-z_]/.test(c)){let j=i;while(j<n&&/\w/.test(src[j]))j++;const w=src.slice(i,j);T.push({t:KW.has(w)?'kw':'id',v:w,line});i=j;continue}
+  if(c==='"'){let j=i+1,s='';while(j<n&&src[j]!=='"'){if(src[j]==='\n')throw E('SYNTAX',line,'This text is missing its closing quote (").');if(src[j]==='\\'&&j+1<n){const x=src[j+1];s+=x==='n'?'\n':x==='t'?'\t':x;j+=2;continue}s+=src[j++]}if(j>=n)throw E('SYNTAX',line,'This text is missing its closing quote (").');T.push({t:'str',v:s,line});i=j+1;continue}
+  const two=src.substr(i,2);if(['==','!=','<=','>=','&&','||','++','--','+=','-=','*=','/='].includes(two)){T.push({t:'op',v:two,line});i+=2;continue}
+  if('+-*/%<>=!(){};,'.includes(c)){T.push({t:'op',v:c,line});i++;continue}
+  if(c==="'")throw E('SYNTAX',line,"Use double quotes \" for text, not single quotes '.");
+  throw E('SYNTAX',line,`The character '${c}' is not allowed here.`);
+ }
+ T.push({t:'eof',v:'',line});return T;
+}
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function suggest(w){let best='',bd=3;for(const k of Object.keys(BUILTINS)){const d=lev(w.toLowerCase(),k);if(d<bd){bd=d;best=k}}return best}
+function parse(src,maxA){
+ const T=lex(src);let p=0,loops=0;const feats=new Set(),fns={},calls=[];
+ const pk=(o=0)=>T[Math.min(p+o,T.length-1)],nx=()=>T[Math.min(p++,T.length-1)],is=v=>{const t=pk();return(t.t==='op'||t.t==='kw')&&t.v===v};
+ const use=(f,line)=>{feats.add(f);if(FEAT_AREA[f]>maxA){const A=AREAS[FEAT_AREA[f]-1];throw E('LOCKED',line,`${FEAT_LABEL[f]} unlock in Area ${A.id} (${A.name}).`,LOCKHINT[f])}};
+ const show=t=>t.t==='eof'?'the end of the program':t.t==='str'?'some text':`'${t.v}'`;
+ function expect(v,what){if(is(v))return nx();const t=pk(),pr=T[p-1];
+  if(v===';'&&pr&&t.line>pr.line)throw E('SYNTAX',pr.line,"Missing ';' at the end of this line.",'Every command ends with a semicolon, like move_right(2);');
+  if(v===';')throw E('SYNTAX',t.line,`Expected ';' but found ${show(t)}.`,'Every command ends with a semicolon.');
+  throw E('SYNTAX',(t.t==='eof'&&pr)?pr.line:t.line,`Expected '${v}'${what?' '+what:''} but found ${show(t)}.`,v===')'?'Every ( needs a matching ).':v==='('?'Commands and conditions need brackets.':'');}
+ function block(){expect('{');const body=[];while(!is('}')){if(pk().t==='eof')throw E('SYNTAX',T[p-1]?T[p-1].line:1,"Missing '}' to close a block.",'Every { needs a matching }.');body.push(stmt())}nx();return body}
+ function decl(){const t=nx();use('var',t.line);const items=[];do{const id=nx();if(id.t!=='id')throw E('SYNTAX',id.line,'Expected a variable name after int.','Example: int steps = 2;');if(BUILTINS[id.v]||CONST[id.v]!==undefined)throw E('SYNTAX',id.line,`'${id.v}' is already a command or constant name.`,'Pick another variable name.');let init=null;if(is('=')){nx();init=expr()}items.push({name:id.v,init})}while(is(',')&&nx());return{k:'decl',line:t.line,items}}
+ function stmt(){const t=pk();
+  if(is('{'))return{k:'block',line:t.line,body:block()};
+  if(is(';')){nx();return{k:'empty'}}
+  if(t.t==='kw')switch(t.v){
+   case 'int':{const d=decl();expect(';');return d}
+   case 'if':{nx();use('if',t.line);expect('(','after if');const cond=expr();expect(')','to close the condition');const th=stmt();let el=null;if(is('else')){nx();el=stmt()}return{k:'if',line:t.line,cond,then:th,els:el}}
+   case 'else':throw E('SYNTAX',t.line,"'else' must come right after an if block.");
+   case 'while':{nx();use('loop',t.line);expect('(','after while');const cond=expr();expect(')','to close the condition');loops++;const body=stmt();loops--;return{k:'while',line:t.line,cond,body}}
+   case 'for':{nx();use('loop',t.line);expect('(','after for');let init=null;if(!is(';'))init=(pk().t==='kw'&&pk().v==='int')?decl():{k:'expr',line:pk().line,e:expr()};expect(';','after the starting value');const cond=is(';')?null:expr();expect(';','after the condition');const upd=is(')')?null:expr();expect(')','to close the for');loops++;const body=stmt();loops--;return{k:'for',line:t.line,init,cond,upd,body}}
+   case 'break':case 'continue':{nx();if(!loops)throw E('SYNTAX',t.line,`'${t.v}' can only be used inside a loop.`);expect(';');return{k:t.v,line:t.line}}
+   case 'return':{nx();const e=is(';')?null:expr();expect(';');return{k:'return',line:t.line,e}}
+   case 'void':throw E('SYNTAX',t.line,'A function cannot start inside another function.','Close main with } first.');
+  }
+  const e=expr();expect(';');return{k:'expr',line:t.line,e};
+ }
+ function expr(){return assign()}
+ function assign(){const t=pk(),o=pk(1);if(t.t==='id'&&o.t==='op'&&['=','+=','-=','*=','/='].includes(o.v)){if(CONST[t.v]!==undefined||BUILTINS[t.v])throw E('SYNTAX',t.line,`You can't change '${t.v}'.`);use('var',t.line);nx();nx();return{k:'assign',line:t.line,name:t.v,op:o.v,e:assign()}}return orx()}
+ const bin=(next,ops,f)=>()=>{let a=next();while(pk().t==='op'&&ops.includes(pk().v)){const o=nx();use(f,o.line);a={k:'bin',op:o.v,a,b:next(),line:o.line}}return a};
+ const mul=bin(unary,['*','/','%'],'var'),add=bin(mul,['+','-'],'var'),rel=bin(add,['<','>','<=','>='],'if'),eqx=bin(rel,['==','!='],'if'),andx=bin(eqx,['&&'],'if'),orx=bin(andx,['||'],'if');
+ function unary(){const t=pk();if(t.t==='op'&&(t.v==='-'||t.v==='!')){nx();use(t.v==='!'?'if':'var',t.line);return{k:'un',op:t.v,e:unary(),line:t.line}}
+  if(t.t==='op'&&(t.v==='++'||t.v==='--')){nx();const id=nx();if(id.t!=='id')throw E('SYNTAX',t.line,`${t.v} only works on a variable.`);use('var',t.line);return{k:'inc',name:id.v,d:t.v==='++'?1:-1,pre:true,line:t.line}}
+  const e=primary();if(e.k==='var'&&pk().t==='op'&&(pk().v==='++'||pk().v==='--')){const o=nx();return{k:'inc',name:e.name,d:o.v==='++'?1:-1,pre:false,line:o.line}}return e}
+ function primary(){const t=nx();
+  if(t.t==='num')return{k:'num',v:t.v|0,line:t.line};
+  if(t.t==='str')return{k:'str',v:t.v,line:t.line};
+  if(t.t==='id'){
+   if(is('(')){nx();const args=[];if(!is(')')){do{args.push(expr())}while(is(',')&&nx())}expect(')',`to close ${t.v}(`);const c={k:'call',name:t.v,args,line:t.line,builtin:!!BUILTINS[t.v]};checkCall(c);calls.push(c);return c}
+   if(CONST[t.v]!==undefined)return{k:'num',v:CONST[t.v],line:t.line};
+   if(BUILTINS[t.v])throw E('SYNTAX',t.line,`${t.v} is a command, so it needs brackets.`,`Example: ${BUILTINS[t.v].sig};`);
+   const up=t.v.toUpperCase();if(CONST[up]!==undefined)throw E('SYNTAX',t.line,`'${t.v}' is not known. Directions and block names are written in capitals.`,`Write ${up} instead.`);
+   use('var',t.line);return{k:'var',name:t.v,line:t.line}}
+  if(t.t==='op'&&t.v==='('){const e=expr();expect(')');return e}
+  if(t.t==='eof')throw E('SYNTAX',T[p-2]?T[p-2].line:1,'The program ends in the middle of a command.','Check for a missing ) or ; or }.');
+  throw E('SYNTAX',t.line,`${show(t)} cannot be used here.`,'Check this line for a typo.');
+ }
+ function checkCall(c){const B=BUILTINS[c.name];if(!B)return;
+  if(B.area>maxA){const A=AREAS[B.area-1];throw E('LOCKED',c.line,`${c.name}() unlocks in Area ${A.id} (${A.name}).`,'Clear the earlier caves to unlock it.')}
+  if(c.name==='printf'){if(!c.args.length||c.args[0].k!=='str')throw E('SYNTAX',c.line,'printf needs text in quotes first.','Example: printf("Carrying %d\\n", storage_count());');if(c.args.slice(1).some(a=>a.k==='str'))throw E('SYNTAX',c.line,'Only the first printf value can be text.');return}
+  if(c.args.length!==B.n)throw E('SYNTAX',c.line,`${c.name}() needs ${B.n===0?'no values':B.n+' value'} inside the brackets but got ${c.args.length}.`,`Example: ${B.sig};`);
+  if(c.args.some(a=>a.k==='str'))throw E('SYNTAX',c.line,`${c.name}() takes a number or direction, not text.`,`Example: ${B.sig};`)}
+ while(pk().t!=='eof'){const t=pk();
+  if(!(t.t==='kw'&&(t.v==='void'||t.v==='int')))throw E('SYNTAX',t.line,t.v==='main'?'main needs a type in front of it.':'Commands must go inside a function.','Write: void main() {  your commands  }');
+  nx();const id=nx();if(id.t!=='id')throw E('SYNTAX',id.line,`Expected a function name after '${t.v}'.`,'Example: void main() {');
+  if(id.v!=='main')use('func',id.line);
+  if(fns[id.v])throw E('SYNTAX',id.line,`The function '${id.v}' is written twice.`);
+  if(BUILTINS[id.v])throw E('SYNTAX',id.line,`'${id.v}' is a built-in command, so it can't be a function name.`);
+  if(is('=')||is(';'))throw E(t.v==='int'?'LOCKED':'SYNTAX',id.line,'Variables must be declared inside main.','Move this line inside void main() { }');
+  expect('(',`after ${id.v}`);const params=[];if(is('void'))nx();else if(!is(')')){do{expect('int','before the parameter name');const pn=nx();if(pn.t!=='id')throw E('SYNTAX',pn.line,'Expected a parameter name.');params.push(pn.v)}while(is(',')&&nx())}
+  expect(')');if(!is('{'))throw E('SYNTAX',pk().line,`Expected '{' to start ${id.v}().`,'Example: void main() {');
+  fns[id.v]={name:id.v,params,body:block(),line:id.line};
+ }
+ if(!fns.main)throw E('SYNTAX',1,'Your program needs a main function.','Write: void main() {  your commands  }');
+ for(const c of calls){if(BUILTINS[c.name])continue;const f=fns[c.name];if(!f){const s=suggest(c.name);throw E('SYNTAX',c.line,`'${c.name}' is not a command.${s?` Did you mean ${s}?`:''}`,'Open Commands to see what you can use.')}if(c.args.length!==f.params.length)throw E('SYNTAX',c.line,`${c.name}() needs ${f.params.length} value(s) but got ${c.args.length}.`)}
+ return{fns,features:feats};
+}
+function* interp(prog,api){
+ let steps=0;
+ const step=l=>{if(++steps>MAX_STEPS)throw E('STEP_LIMIT',l,`Stopped after ${MAX_STEPS.toLocaleString()} steps. The program may be stuck in a loop that never ends.`,'Check that the loop condition eventually becomes false.');return{line:l}};
+ const scope=(env,n,l)=>{for(let i=env.length-1;i>=0;i--)if(env[i].has(n))return env[i];throw rt(l,`'${n}' is used before it is declared.`,`Declare it first, for example: int ${n} = 0;`)};
+ const ar=(op,a,b,l)=>{switch(op){case'+':return a+b|0;case'-':return a-b|0;case'*':return Math.imul(a,b);case'/':if(!b)throw rt(l,'You cannot divide by zero.');return a/b|0;case'%':if(!b)throw rt(l,'You cannot use % with zero.');return a%b|0;case'<':return+(a<b);case'>':return+(a>b);case'<=':return+(a<=b);case'>=':return+(a>=b);case'==':return+(a===b);case'!=':return+(a!==b)}};
+ function* call(fn,args,l,depth){if(depth>60)throw rt(l,'Too many nested function calls.','Make sure a function does not call itself forever.');const env=[new Map(fn.params.map((p,i)=>[p,args[i]|0]))];const r=yield* blk(fn.body,env,depth);return r&&typeof r==='object'?r.ret:0}
+ function* blk(ss,env,dp){env.push(new Map());try{for(const s of ss){const r=yield* ex(s,env,dp);if(r)return r}}finally{env.pop()}}
+ function* ex(s,env,dp){switch(s.k){
+  case 'block':return yield* blk(s.body,env,dp);
+  case 'empty':return;
+  case 'decl':yield step(s.line);for(const d of s.items){const v=d.init?yield* ev(d.init,env,dp):0;const top=env[env.length-1];if(top.has(d.name))throw rt(s.line,`'${d.name}' is already declared.`,'Drop the word int to change its value.');top.set(d.name,v|0)}return;
+  case 'expr':yield step(s.line);yield* ev(s.e,env,dp);return;
+  case 'if':yield step(s.line);if(yield* ev(s.cond,env,dp))return yield* ex(s.then,env,dp);if(s.els)return yield* ex(s.els,env,dp);return;
+  case 'while':while(true){yield step(s.line);if(!(yield* ev(s.cond,env,dp)))break;const r=yield* ex(s.body,env,dp);if(r==='break')break;if(r==='continue')continue;if(r)return r}return;
+  case 'for':env.push(new Map());try{if(s.init){if(s.init.k==='decl')yield* ex(s.init,env,dp);else yield* ev(s.init.e,env,dp)}while(true){yield step(s.line);if(s.cond&&!(yield* ev(s.cond,env,dp)))break;const r=yield* ex(s.body,env,dp);if(r==='break')break;if(r&&r!=='continue')return r;if(s.upd)yield* ev(s.upd,env,dp)}}finally{env.pop()}return;
+  case 'break':case 'continue':yield step(s.line);return s.k;
+  case 'return':yield step(s.line);return{ret:s.e?yield* ev(s.e,env,dp):0};
+ }}
+ function* ev(e,env,dp){switch(e.k){
+  case 'num':return e.v;
+  case 'str':throw rt(e.line,'Text in quotes can only be used inside printf.');
+  case 'var':return scope(env,e.name,e.line).get(e.name);
+  case 'assign':{const sc=scope(env,e.name,e.line);let v=yield* ev(e.e,env,dp);if(e.op!=='=')v=ar(e.op[0],sc.get(e.name),v,e.line);sc.set(e.name,v|0);return v|0}
+  case 'inc':{const sc=scope(env,e.name,e.line),o=sc.get(e.name),n=o+e.d|0;sc.set(e.name,n);return e.pre?n:o}
+  case 'un':{const v=yield* ev(e.e,env,dp);return e.op==='-'?(-v|0):+!v}
+  case 'bin':{if(e.op==='&&')return(yield* ev(e.a,env,dp))?+!!(yield* ev(e.b,env,dp)):0;if(e.op==='||')return(yield* ev(e.a,env,dp))?1:+!!(yield* ev(e.b,env,dp));const a=yield* ev(e.a,env,dp),b=yield* ev(e.b,env,dp);return ar(e.op,a,b,e.line)}
+  case 'call':{const args=[];for(const a of e.args)args.push(a.k==='str'?a.v:yield* ev(a,env,dp));if(e.builtin){const r=yield* api[e.name](args,e.line);return typeof r==='number'?r|0:0}return yield* call(prog.fns[e.name],args,e.line,dp+1)}
+ }}
+ yield* call(prog.fns.main,[],prog.fns.main.line,0);
+}
+
+/* ---------- admin panel (UC-17 to UC-21, UC-24) ---------- */
+const players=()=>db.accounts.filter(a=>a.role==='PLAYER');
+function viewAdmin(){
+ stopClock();game=null;
+ const tabs=[['dash','Dashboard'],['acc','Accounts'],['content','Lessons & challenges'],['rep','Progress reports'],['log','Activity log'],['bak','Backup']];
+ $('#app').innerHTML=`<div class="wrap apanel"><h1>Admin Panel</h1><p class="mut" style="margin:8px 0 0">Only accounts with the ADMIN role can open this page (NFR-05). Every change here is written to the activity log (NFR-09).</p>
+ <div class="tabs" role="tablist">${tabs.map(([k,l])=>`<button class="tab" role="tab" aria-selected="${adminTab===k}" data-t="${k}">${l}</button>`).join('')}</div><div id="apane"></div></div>`;
+ $$('.tab').forEach(b=>b.onclick=()=>{adminTab=b.dataset.t;viewAdmin()});
+ if(!me||me.role!=='ADMIN'){$('#apane').innerHTML='<div class="msg err">Admins only.</div>';return}
+ ({dash:aDash,acc:aAcc,content:aContent,rep:aRep,log:aLog,bak:aBak})[adminTab]();
+}
+function aDash(){
+ const P=players(),act=P.filter(a=>a.lastLogin>now()-7*DAY).length,avg=P.length?Math.round(P.reduce((s,a)=>s+(db.progress[a.id]?.completed.length||0),0)/(P.length*4)*100):0;
+ const rec=db.log.slice().sort((a,b)=>b.t-a.t).slice(0,7);
+ $('#apane').innerHTML=`<div class="stats"><div class="stat"><b>${P.length}</b><span>Player accounts</span></div><div class="stat"><b>${act}</b><span>Active in the last 7 days</span></div><div class="stat"><b>${avg}%</b><span>Average challenge completion</span></div><div class="stat"><b>${db.attempts.length}</b><span>Program runs recorded</span></div></div>
+ <div class="grid2" style="margin-top:18px"><div class="card"><h3>Players who cleared each cave</h3>${AREAS.slice(0,4).map(a=>{const n=P.filter(x=>db.progress[x.id]?.completed.includes(a.id)).length;return `<div class="hbar"><span>${a.name}</span><span class="tr"><i style="width:${P.length?n/P.length*100:0}%"></i></span><b>${n}/${P.length}</b></div>`}).join('')}</div>
+ <div class="card"><h3>Recent activity</h3><div class="scroll"><table><tbody>${rec.map(e=>`<tr><td class="mut small" style="white-space:nowrap">${fmt(e.t)}</td><td>${esc(uname(e.acc))}</td><td><span class="act ${e.action}">${e.action}</span></td></tr>`).join('')}</tbody></table></div></div></div>`;
+}
+function aAcc(){
+ $('#apane').innerHTML=`<div class="grid2"><div class="card"><h3>All accounts</h3><div class="scroll"><table><thead><tr><th>Username</th><th>Role</th><th>Status</th><th>Last login</th><th>Actions</th></tr></thead><tbody>${db.accounts.map(a=>`<tr><td><b>${esc(a.username)}</b>${a.id===me.id?' <span class="mut small">(you)</span>':''}</td><td><span class="chip ${a.role==='ADMIN'?'admin':'player'}">${a.role}</span></td><td>${a.lockedUntil>now()?'<span style="color:var(--bad)">Locked</span>':a.status==='ACTIVE'?'Active':'<span class="mut">Deactivated</span>'}</td><td class="small mut" style="white-space:nowrap">${fmt(a.lastLogin)}</td><td><button class="btn sm" data-rs="${a.id}">Reset password</button>${a.role==='PLAYER'?`<button class="btn sm" data-st="${a.id}">${a.status==='ACTIVE'?'Deactivate':'Reactivate'}</button><span data-dw="${a.id}"><button class="btn sm danger" data-del="${a.id}">Delete</button></span>`:''}</td></tr>`).join('')}</tbody></table></div></div>
+ <form class="card" id="nf" novalidate><h3>Create an account</h3><p class="mut small" style="margin:4px 0 0">Only an Admin can create another Admin (FR-57, BR-14).</p><label for="nu">Username</label><input id="nu"><label for="np">Temporary password</label><input id="np" type="password" autocomplete="new-password"><label for="nr">Role</label><select id="nr"><option>PLAYER</option><option>ADMIN</option></select><div id="nmsg"></div><button class="btn pri" style="margin-top:16px;width:100%">Create account</button></form></div>`;
+ $('#nf').onsubmit=async e=>{e.preventDefault();const u=$('#nu').value.trim(),pw=$('#np').value,role=$('#nr').value;const bad=validUser(u)||(pw.length<8?'Password must be at least 8 characters.':'');if(bad)return $('#nmsg').innerHTML=`<div class="msg err">${esc(bad)}</div>`;const s=newSalt();const a={id:db.nextId++,username:u,salt:s,hash:await hashPw(pw,s),role,status:'ACTIVE',mustChange:true,failed:0,lockedUntil:0,created:now(),lastLogin:0};db.accounts.push(a);db.progress[a.id]=newProgress();log('ACCOUNT_CREATED',`Created "${u}" with role ${role}`);toast(`${role} account created`);aAcc()};
+ $$('[data-rs]').forEach(b=>b.onclick=async()=>{const a=accById(+b.dataset.rs);const tmp='temp-'+String(1000+Math.floor(Math.random()*9000));a.salt=newSalt();a.hash=await hashPw(tmp,a.salt);a.mustChange=true;a.lockedUntil=0;a.failed=0;log('PASSWORD_RESET',`Reset password for "${a.username}"`);modal(`<h2>Password reset</h2><p>Give <b>${esc(a.username)}</b> this temporary password. They must change it at their next login (FR-58).</p><pre class="ex" style="font-size:20px">${esc(tmp)}</pre><div class="mfoot"><button class="btn pri" id="ox">Done</button></div>`);$('#ox').onclick=()=>{closeModal();aAcc()}});
+ $$('[data-st]').forEach(b=>b.onclick=()=>{const a=accById(+b.dataset.st);a.status=a.status==='ACTIVE'?'DEACTIVATED':'ACTIVE';log(a.status==='ACTIVE'?'ACCOUNT_REACTIVATED':'ACCOUNT_DEACTIVATED',`"${a.username}"`);aAcc()});
+ $$('[data-del]').forEach(b=>b.onclick=()=>{const id=+b.dataset.del;const w=$(`[data-dw="${id}"]`);w.innerHTML=`<button class="btn sm danger" data-yes="${id}">Confirm delete</button>`;$(`[data-yes="${id}"]`).onclick=()=>{const a=accById(id);db.accounts=db.accounts.filter(x=>x.id!==id);delete db.progress[id];log('ACCOUNT_DELETED',`Deleted "${a.username}" (past attempts kept)`);aAcc()}});
+}
+function aContent(){
+ $('#apane').innerHTML=`<form class="card" id="cf2"><h3>Challenges</h3><p class="mut small" style="margin:4px 0 0">Change a goal or turn a challenge off. Players see it the next time they open the cave (FR-59).</p><div class="scroll"><table><thead><tr><th>Cave</th><th>Concept</th><th>Goal</th><th>Must use</th><th>On</th></tr></thead><tbody>${AREAS.slice(0,4).map(a=>{const c=areaCfg(a.id);return `<tr><td><b>${a.name}</b></td><td>${a.concept}</td><td style="white-space:nowrap">Deposit <input type="number" min="1" max="5" value="${c.amount}" id="am${a.id}" style="width:70px;display:inline-block;min-height:36px"> ${a.res}</td><td>${a.needs?FEAT_LABEL[a.needs]:'Sequencing only'}</td><td><input type="checkbox" id="en${a.id}" ${c.enabled?'checked':''} style="width:22px;min-height:22px" aria-label="${a.name} enabled"></td></tr>`}).join('')}</tbody></table></div><div id="cmsg2"></div><button class="btn pri" style="margin-top:14px">Save changes</button></form>`;
+ $('#cf2').onsubmit=e=>{e.preventDefault();const ch=[];for(const a of AREAS.slice(0,4)){const old=areaCfg(a.id),am=Math.max(1,Math.min(5,+$('#am'+a.id).value||1)),en=$('#en'+a.id).checked;if(am!==old.amount)ch.push(`${a.name} goal ${old.amount} → ${am}`);if(en!==old.enabled)ch.push(`${a.name} ${en?'turned on':'turned off'}`);db.content[a.id]={amount:am,enabled:en}}
+  if(!ch.length)return $('#cmsg2').innerHTML='<div class="msg info">Nothing changed.</div>';log('CONTENT_CHANGED',ch.join('; '));$('#cmsg2').innerHTML=`<div class="msg ok">Saved: ${esc(ch.join('; '))}</div>`};
+}
+function reportRows(){return players().map(a=>{const p=db.progress[a.id]||newProgress(),at=db.attempts.filter(x=>x.acc===a.id),ok=at.filter(x=>x.ok).length;const kinds={};at.forEach(x=>{if(x.kind)kinds[x.kind]=(kinds[x.kind]||0)+1});const top=Object.entries(kinds).sort((a,b)=>b[1]-a[1])[0];const cur=AREAS[Math.max(...p.unlocked)-1];return{u:a.username,area:cur.name,done:p.completed.length,att:at.length,rate:at.length?Math.round(ok/at.length*100):0,err:top?top[0]:'none',min:Math.round(p.played/60)}})}
+function aRep(){const R=reportRows();
+ $('#apane').innerHTML=`<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3>Learner progress</h3><span class="sp"></span><button class="btn" id="csv">Export CSV</button></div><div class="scroll" style="margin-top:10px"><table><thead><tr><th>Player</th><th>Current cave</th><th>Cleared</th><th>Runs</th><th>Success</th><th>Most common error</th><th>Minutes</th></tr></thead><tbody>${R.map(r=>`<tr><td><b>${esc(r.u)}</b></td><td>${r.area}</td><td>${r.done}/4</td><td>${r.att}</td><td>${r.rate}%</td><td><span class="act">${r.err}</span></td><td>${r.min}</td></tr>`).join('')}</tbody></table></div><p class="note">Built from every recorded program run (BR-18). Sample players juan, ana and ben are demo data.</p></div>`;
+ $('#csv').onclick=()=>{const csv=['player,current_cave,caves_cleared,runs,success_rate,common_error,minutes_played',...R.map(r=>[r.u,r.area,r.done,r.att,r.rate+'%',r.err,r.min].join(','))].join('\n');log('BACKUP','Exported progress report CSV (FR-63)');modal(`<h2>Progress report (CSV)</h2><p class="mut small">In the Godot build this saves a .csv file. Here you can copy it into a spreadsheet.</p><textarea class="csv" id="csvt" readonly>${esc(csv)}</textarea><div class="mfoot"><button class="btn" id="ccp">Copy</button><button class="btn pri" id="cx2">Close</button></div>`,true);$('#cx2').onclick=closeModal;$('#ccp').onclick=async()=>{try{await navigator.clipboard.writeText(csv);toast('Copied')}catch(e){$('#csvt').select();toast('Select all and copy')}}};
+}
+function aLog(){
+ const acts=[...new Set(db.log.map(e=>e.action))].sort();
+ $('#apane').innerHTML=`<div class="card"><h3>Activity log</h3><p class="mut small" style="margin:4px 0 12px">Read-only. Entries are written by the system and cannot be edited or deleted (NFR-09, BR-21).</p>
+ <div class="filters"><div><label for="fa">Account</label><select id="fa"><option value="">All accounts</option>${db.accounts.map(a=>`<option value="${a.id}">${esc(a.username)}</option>`).join('')}</select></div><div><label for="ft">Action</label><select id="ft"><option value="">All actions</option>${acts.map(a=>`<option>${a}</option>`).join('')}</select></div><div><label for="fd">From date</label><input type="date" id="fd"></div></div><div class="scroll" id="ltab"></div></div>`;
+ const draw=()=>{const fa=$('#fa').value,ft=$('#ft').value,fd=$('#fd').value?new Date($('#fd').value).getTime():0;const L=db.log.filter(e=>(!fa||e.acc===+fa)&&(!ft||e.action===ft)&&e.t>=fd).sort((a,b)=>b.t-a.t);
+  $('#ltab').innerHTML=L.length?`<table><thead><tr><th>When</th><th>Account</th><th>Action</th><th>Details</th></tr></thead><tbody>${L.slice(0,60).map(e=>`<tr><td class="small mut" style="white-space:nowrap">${fmt(e.t)}</td><td>${esc(uname(e.acc))}</td><td><span class="act ${e.action}">${e.action}</span></td><td class="small">${esc(e.details)}</td></tr>`).join('')}</tbody></table><p class="note">Showing ${Math.min(60,L.length)} of ${L.length} entries.</p>`:'<p class="mut">No activity recorded for this filter.</p>'};
+ ['fa','ft','fd'].forEach(i=>$('#'+i).onchange=draw);draw();
+}
+function aBak(){
+ $('#apane').innerHTML=`<div class="card"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3>Backup and restore</h3><span class="sp"></span><button class="btn pri" id="bk">Create backup</button></div><p class="mut small">In the Godot build this copies the SQLite database to a file (FR-64). Here backups are kept in the browser.</p><div class="scroll"><table><thead><tr><th>Created</th><th>Accounts</th><th>Log entries</th><th></th></tr></thead><tbody>${db.backups.length?db.backups.slice().reverse().map((b,i)=>`<tr><td>${fmt(b.t)}</td><td>${b.data.accounts.length}</td><td>${b.data.log.length}</td><td><span data-bw="${b.t}"><button class="btn sm" data-rb="${b.t}">Restore</button></span></td></tr>`).join(''):'<tr><td colspan="4" class="mut">No backups yet.</td></tr>'}</tbody></table></div></div>`;
+ $('#bk').onclick=()=>{const{backups,...rest}=db;db.backups.push({t:now(),data:JSON.parse(JSON.stringify(rest))});db.backups=db.backups.slice(-5);log('BACKUP','Database backup created');toast('Backup created');aBak()};
+ $$('[data-rb]').forEach(b=>b.onclick=()=>{const t=+b.dataset.rb;$(`[data-bw="${t}"]`).innerHTML=`<button class="btn sm danger" data-ry="${t}">Replace current data?</button>`;$(`[data-ry="${t}"]`).onclick=()=>{const bk=db.backups.find(x=>x.t===t);const keep=db.backups;db={...JSON.parse(JSON.stringify(bk.data)),backups:keep};me=accById(me.id);if(!me)return viewLogin('','Restored. Please log in again.');log('RESTORE',`Restored backup from ${fmt(t)}`);toast('Backup restored');aBak()}});
+}
+
+/* ---------- boot ---------- */
+window.DG={game:()=>game,closeModal,viewMenu,db:()=>db};
+async function start(data){db=(data&&data.db)||loadDb();if(!db||db.v!==1)await seed();try{window.claude?.hot?.snapshot?.(()=>({db}))}catch(e){}viewLogin()}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
